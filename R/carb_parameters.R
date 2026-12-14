@@ -95,15 +95,26 @@ Kb_sw <- function(TCel, Sal){
 #' Calcifying fluid pH
 #' 
 #' Calculates the pHcf based on Holcomb et al. 2014.
-#' @param Kb The constant of base dissociation. You can use the function Kb() to calculate it.
+#' @param TCel The temperature in degrees Celsius (used if Kb not provided).
+#' @param Sal The salinity in PSU (used if Kb is not provided). 
+#' @param Kb Optional constant of base dissociation. You can use the function Kb() to calculate it. If NULL, calculated internally via \code{Kb_sw(TCel, Sal)}.
 #' @param d11Bsw The d11B of seawater in permil. Default is d11Bsw = 39.5 (Foster 2008); else d11Bsw = 39.61 (D'Olivo and McCUlloch 2017).
-#' @param d11B The d11B of the coral.
+#' @param d11B The d11B of the coral in permil.
 #' @param alpha_klochko The alpha value reported by Klochko: alpha = 1.0272 (Klochko et al. 2016).
-#' @return The pHcf.
+#' @return A numeric vector of pHcf values.
 #' @examples
-#' pHcf <- pHcf(2.6e-09, 39.5, 24.43, 1.0272)
+#' # If Kb is provided
+#' pHcf_1 <- pHcf(Kb = 2.6e-09, d11B = 24.43)
+#' # If no Kb is provided (ideal for dplyr::mutate)
+#' pHcf_2 <- pHcf(d11B = 24.43, TCel = 25, Sal = 35)
 #' @export
-pHcf <- function(Kb, d11B, d11Bsw = 39.5, alpha_klochko = 1.0272){
+pHcf <- function(TCel = NULL, Sal = NULL, Kb = NULL, d11B, d11Bsw = 39.5, alpha_klochko = 1.0272){
+  if (is.null(Kb)) {
+    if (is.null(TCel) || is.null(Sal)) {
+      stop("Provide either 'Kb' or both 'TCel' and 'Sal'.")
+    }
+    Kb <- Kb_sw(TCel = TCel, Sal = Sal)
+  }
   pHcf <- - log10(Kb) - log10((d11Bsw - d11B)/(alpha_klochko*d11B - d11Bsw + 1000*(alpha_klochko - 1)))
   return(pHcf)
 }
@@ -111,7 +122,10 @@ pHcf <- function(Kb, d11B, d11Bsw = 39.5, alpha_klochko = 1.0272){
 #' Seawater pH reconstruction
 #' 
 #' Calculates the reconstructed pH of seawater using species-specific equations.
-#' @param pHcf The pH of the calcifying fluid. You can use the function pHcf() to calculate it.
+#' @param TCel The temperature in degree Celsius (used if pHcf is not provided)
+#' @param Sal The salinity in PSU (used if pHcf is not provided).
+#' @param d11B The d11B of the coral in permil (used if pHcf is not provided).
+#' @param pHcf Optional pH of the calcifying fluid. You can use the function pHcf() to calculate it. If NULL, calculated internally via \code{pHcf()}.
 #' @param species Choose a coral species from the list: 
 #' "Porites cylindrica" (Hönisch et al. 2004), 
 #' "Acropora nobilis" (Hönisch et al. 2004),
@@ -119,22 +133,38 @@ pHcf <- function(Kb, d11B, d11Bsw = 39.5, alpha_klochko = 1.0272){
 #' "Porites sp." (Krief et al. 2010),
 #' "Stylophora pistillata" (Krief et al. 2010),
 #' "Cladocora caespitosa" (Trotter et al. 2011) (Default).
-#' @return The pHsw.
+#' @param d11Bsw The d11B of seawater in permil. Default is d11Bsw = 39.5 (Foster 2008); else d11Bsw = 39.61 (D'Olivo and McCulloch 2017).
+#' @param alpha_klochko The alpha value reported by Klochko: alpha = 1.0272 (Klochko et al. 2006).
+#' @return A numeric vector of reconstructed pHsw values.
 #' @examples
-#' pHsw_Cladocora <- pHsw_coral(8.51, species = "Cladocora caespitosa")
-#' pHsw_default <- pHsw_coral(8.51)
+#' # If pHcf is provided
+#' pHsw_Cladocora_1 <- pHsw_coral(pHcf = 8.51, species = "Cladocora caespitosa")
+#' pHsw_default_1 <- pHsw_coral(pHcf = 8.51)
+#' # If not pHcf is provided
+#' pHsw_Cladocora_2 <- pHsw_coral(TCel = 25, Sal = 35, d11B = 24.43, species = "Cladocora caespitosa")
+#' pHsw_default_2 <- pHsw_coral(TCel = 25, Sal = 35, d11B = 24.43)
 #' @export
-pHsw_coral <- function(pHcf, 
+pHsw_coral <- function(TCel = NULL, Sal = NULL, d11B = NULL, pHcf = NULL, 
                        species = c("Cladocora caespitosa", 
                                    "Porites sp.", 
                                    "Porites cylindrica", 
                                    "Acropora nobilis", 
                                    "Acropora sp.", 
-                                   "Stylophora pistillata")) {
+                                   "Stylophora pistillata"),
+                       d11Bsw = 39.5, alpha_klochko = 1.0272) {
   
   # Automatically validates user input against the allowed options above.
   # Defaults to the first item ("Cladocora caespitosa") if omitted.
   species <- match.arg(species)
+  
+  # Calculate pHcf internally if not provided
+  if (is.null(pHcf)) {
+    if (is.null(TCel) || is.null(Sal) || is.null(d11B)) {
+      stop("Provide either 'pHcf' or 'TCel', 'Sal', and 'd11B'.")
+    }
+    pHcf <- pHcf(TCel = TCel, Sal = Sal, d11B = d11B, 
+                 d11Bsw = d11Bsw, alpha_klochko = alpha_klochko)
+  }
   
   # Assign parameters based on species
   if (species == "Cladocora caespitosa") {
@@ -166,12 +196,30 @@ pHsw_coral <- function(pHcf,
 #' Hydrogen ions concentrations in the calcifying fluid
 #' 
 #' Calculates the concentration of hydrogen ions in calcifying fluid in mol/kg.
-#' @param pHcf The pHcf. You can use the function pHcf() to calculate it. 
+#' @param TCel The temperature in degree Celsius (used if pHcf is not provided)
+#' @param Sal The salinity in PSU (used if pHcf is not provided).
+#' @param d11B The d11B of the coral in permil (used if pHcf is not provided).
+#' @param pHcf Optional pH of the calcifying fluid. You can use the function pHcf() to calculate it. If NULL, calculated internally via \code{pHcf()}.
+#' @param d11Bsw The d11B of seawater in permil. Default is d11Bsw = 39.5 (Foster 2008); else d11Bsw = 39.61 (D'Olivo and McCulloch 2017).
+#' @param alpha_klochko The alpha value reported by Klochko: alpha = 1.0272 (Klochko et al. 2006).
 #' @return The Hydrogen ions concentration.
 #' @examples
-#' H_1 <- protons_cf(8.51)
-#' @export
-protons_cf <- function(pHcf){
+#' # If pHcf is provided
+#' H_1 <- protons_cf(pHcf = 8.51)
+#' 
+#' # If no pHcf is provided
+#' H_2 <- protons_cf(TCel = 25, Sal = 35, d11B = 24.43)
+#' #' @export
+protons_cf <- function(TCel = NULL, Sal = NULL, d11B = NULL, pHcf = NULL,
+                       d11Bsw = 39.5, alpha_klochko = 1.0272) {
+  if (is.null(pHcf)) {
+    if (is.null(TCel) || is.null(Sal) || is.null(d11B)) {
+      stop("Provide either 'pHcf' or 'TCel', 'Sal', and 'd11B'.")
+    }
+    pHcf <- pHcf(TCel = TCel, Sal = Sal, d11B = d11B, 
+                 d11Bsw = d11Bsw, alpha_klochko = alpha_klochko)
+  }
+  
   protons <- 10^-(pHcf)
   return(protons)
 }
@@ -179,95 +227,240 @@ protons_cf <- function(pHcf){
 #' Partition coefficient of B/Ca 
 #' 
 #' Calculates the partition coefficient of B/Ca in mol/kg (McCulloch et al. 2017).
-#' @param protons The concentration of hydrogen ions. Calculate with the function protons().
+#' @param TCel The temperature in degree Celsius (used if protons is not provided)
+#' @param Sal The salinity in PSU (used if protons is not provided).
+#' @param d11B The d11B of the coral in permil (used if protons is not provided).
+#' @param d11Bsw The d11B of seawater in permil. Default is d11Bsw = 39.5 (Foster 2008); else d11Bsw = 39.61 (D'Olivo and McCulloch 2017).
+#' @param alpha_klochko The alpha value reported by Klochko: alpha = 1.0272 (Klochko et al. 2006).
+#' @param protons Optional concentration of hydrogen ions. If NULL, calculated internally via \code{protons_cf()}.
 #' @return The partition coefficient of B/Ca.
 #' @examples
-#' Kd_1 <- Kd_BCa(3.04e-09)
+#' # If protons is provided
+#' Kd_1 <- Kd_BCa(protons = 3.04e-09)
+#' # If no protons provided
+#' Kd_2 <- Kd_BCa(TCel = 25, Sal = 35, d11B = 24.43)
 #' @export
-Kd_BCa <- function(protons){
-  Kd <- 0.00297 * exp( - (- 0.0202)*protons)*1000
+Kd_BCa <- function(TCel = NULL, Sal = NULL, d11B = NULL, protons = NULL,
+                   d11Bsw = 39.5, alpha_klochko = 1.0272){
+  if (is.null(protons)) {
+    if (is.null(TCel) || is.null(Sal) || is.null(d11B)) {
+      stop("Provide either 'protons' or 'TCel', 'Sal', and 'd11B'.")
+    }
+    protons <- protons_cf(TCel = TCel, Sal = Sal, d11B = d11B, 
+                          d11Bsw = d11Bsw, alpha_klochko = alpha_klochko)
+  }
+  
+  Kd <- 0.00297 * exp(-(-0.0202) * protons) * 1000
   return(Kd)
 }
 
 #' Borate ion concentration in the calcifying fluid
 #' 
 #' Calculates the borate ion concentration in the calcifying fluid in umol/kg based on D'Olivo and McCulloch, 2017, Holcomb et al. 2014.
-#' @param Btot The total boron concentration. You can use the function Btot() to calculate it.
-#' @param protons The concentration of hydrogen ions. You can use the function protons() to calculate it.
-#' @param Kb The constant of base dissociation. You can use the function Kb() to calculate it.
-#' @return The concentration of borate ions.
+#' @param TCel The temperature in degrees Celsius (used if intermediate constants are not provided).
+#' @param Sal The salinity in PSU (used if intermediate constants are not provided).
+#' @param d11B The d11B of the coral in permil (used if protons is not provided).
+#' @param Btot Optional total boron concentration in mmol/kg. If NULL, calculated internally via \code{Btot()}.
+#' @param protons Optional concentration of hydrogen ions in mol/kg. If NULL, calculated internally via \code{protons_cf()}.
+#' @param Kb Optional constant of base dissociation. If NULL, calculated internally via \code{Kb_sw()}.
+#' @param d11Bsw The d11B of seawater in permil. Default is d11Bsw = 39.5 (Foster 2008); else d11Bsw = 39.61 (D'Olivo and McCulloch 2017).
+#' @param alpha_klochko The alpha value reported by Klochko: alpha = 1.0272 (Klochko et al. 2006).
+#' @return A numeric vector of borate ion concentrations in umol/kg.
 #' @examples
-#' BOH3_cf <- borate_cf(0.45, 3.04e-09, 2.58e-09)
+#' # If intermediate constants provided
+#' BOH3_cf_1 <- borate_cf(Btot = 0.45, protons = 3.04e-09, Kb = 2.58e-09)
+#' 
+#' # If no intermediate constants provided
+#' BOH3_cf_2 <- borate_cf(TCel = 25, Sal = 35, d11B = 24.43)
 #' @export
-borate_cf <- function(Btot, protons, Kb){
-  borate <- (Btot / (1 + (protons/Kb))) * 1000
+borate_cf <- function(TCel = NULL, Sal = NULL, d11B = NULL,
+                      Btot = NULL, protons = NULL, Kb = NULL,
+                      d11Bsw = 39.5, alpha_klochko = 1.0272) {
+  
+  if (is.null(Btot)) {
+    if (is.null(Sal)) stop("Provide either 'Btot' or 'Sal'.")
+    Btot <- Btot(Sal = Sal)
+  }
+  
+  if (is.null(Kb)) {
+    if (is.null(TCel) || is.null(Sal)) stop("Provide either 'Kb' or both 'TCel' and 'Sal'.")
+    Kb <- Kb_sw(TCel = TCel, Sal = Sal)
+  }
+  
+  if (is.null(protons)) {
+    if (is.null(d11B)) stop("Provide either 'protons' or 'd11B' (along with 'TCel' and 'Sal' or 'Kb').")
+    pH_cf   <- pHcf(TCel = TCel, Sal = Sal, Kb = Kb, d11B = d11B, 
+                    d11Bsw = d11Bsw, alpha_klochko = alpha_klochko)
+    protons <- protons_cf(pHcf = pH_cf)
+  }
+  
+  borate <- (Btot / (1 + (protons / Kb))) * 1000
   return(borate)
 }
 
 #' Carbonate ion concentration in the calcifying fluid
 #' 
 #' Calculates the concentration of carbonate ions in the calcifying fluid in umol/kg (based on McCulloch et al. 2017).
-#' @param Kd The partition coefficient of B/Ca. You can calculate it with the function carbonate().
-#' @param borate The borate ion concentration. You can calculate it with the function borate().
+#' @param TCel The temperature in degrees Celsius (used if Kd or borate are not provided).
+#' @param Sal The salinity in PSU (used if Kd or borate are not provided).
+#' @param d11B The d11B of the coral in permil (used if Kd or borate are not provided).
 #' @param BCa The B/Ca availability in the coral skeleton in mmol/mol.
-#' @return The carbonate ion concentration.
+#' @param Kd Optional partition coefficient of B/Ca. If NULL, calculated internally via \code{Kd_BCa()}.
+#' @param borate Optional borate ion concentration in umol/kg. If NULL, calculated internally via \code{borate_cf()}.
+#' @param d11Bsw The d11B of seawater in permil. Default is d11Bsw = 39.5 (Foster 2008); else d11Bsw = 39.61 (D'Olivo and McCulloch 2017).
+#' @param alpha_klochko The alpha value reported by Klochko: alpha = 1.0272 (Klochko et al. 2006).
+#' @return A numeric vector of carbonate ion concentrations in umol/kg.
 #' @examples
-#' CO32_cf <- carbonate_cf(2.97, 208.3, 664.8)
+#' # Using pre-calculated variables
+#' CO32_cf_1 <- carbonate_cf(BCa = 664.8, Kd = 2.97, borate = 208.3)
+#' 
+#' # If no intermediate variables are provided
+#' CO32_cf_2 <- carbonate_cf(TCel = 25, Sal = 35, d11B = 24.43, BCa = 664.8)
 #' @export
-carbonate_cf <- function(Kd, borate, BCa){
-  carbonate <- Kd*borate/(BCa/1000)
+carbonate_cf <- function(TCel = NULL, Sal = NULL, d11B = NULL, BCa,
+                         Kd = NULL, borate = NULL,
+                         d11Bsw = 39.5, alpha_klochko = 1.0272) {
+  
+  if (is.null(Kd)) {
+    if (is.null(TCel) || is.null(Sal) || is.null(d11B)) {
+      stop("Provide either 'Kd' or 'TCel', 'Sal', and 'd11B'.")
+    }
+    Kd <- Kd_BCa(TCel = TCel, Sal = Sal, d11B = d11B, 
+                 d11Bsw = d11Bsw, alpha_klochko = alpha_klochko)
+  }
+  
+  if (is.null(borate)) {
+    if (is.null(TCel) || is.null(Sal) || is.null(d11B)) {
+      stop("Provide either 'borate' or 'TCel', 'Sal', and 'd11B'.")
+    }
+    borate <- borate_cf(TCel = TCel, Sal = Sal, d11B = d11B, 
+                        d11Bsw = d11Bsw, alpha_klochko = alpha_klochko)
+  }
+  
+  carbonate <- Kd * borate / (BCa / 1000)
   return(carbonate)
 }
 
 #' Dissolved inorganic carbon of the calcifying fluid
 #'
 #' Calculates the DIC of the calcifying fluid based on D'Olivo and McCulloch 2017.
-#' @param carbonate The concentration of carbonate ions in umol/kg. You can use the function carbonate() to calculate it. 
-#' @param protons The concentration of hydrogen ions in mol/kg. You can use the function protons() to calculate it. 
-#' @param K1 The first equilibrium constant of dissociation of carbonic acid in seawater. You can use the function K1() to calculate it. 
-#' @param K2 The second equilibrium constant of dissociation of carbonic acid in seawater. You can use the function K2() to calculate it. 
-#' @return The DICcf
+#' @param TCel The temperature in degrees Celsius (used if intermediate constants are not provided).
+#' @param Sal The salinity in PSU (used if intermediate constants are not provided).
+#' @param d11B The d11B of the coral in permil (used if intermediate constants are not provided).
+#' @param BCa The B/Ca ratio in the coral skeleton in mmol/mol (used if carbonate is not provided).
+#' @param carbonate Optional concentration of carbonate ions in umol/kg. If NULL, calculated internally via \code{carbonate_cf()}.
+#' @param protons Optional concentration of hydrogen ions in mol/kg. If NULL, calculated internally via \code{protons_cf()}.
+#' @param K1 Optional first equilibrium constant of dissociation of carbonic acid in seawater. If NULL, calculated internally via \code{K1_sw()}.
+#' @param K2 Optional second equilibrium constant of dissociation of carbonic acid in seawater. If NULL, calculated internally via \code{K2_sw()}.
+#' @param d11Bsw The d11B of seawater in permil. Default is d11Bsw = 39.5 (Foster 2008); else d11Bsw = 39.61 (D'Olivo and McCulloch 2017).
+#' @param alpha_klochko The alpha value reported by Klochko: alpha = 1.0272 (Klochko et al. 2006).
+#' @return A numeric vector of DICcf values.
 #' @examples
-#' DICcf_1 <- DICcf(930.5, 3.04e-09, 1.47e-06, 1.16e-09)
+#' # Using pre-calculated variables
+#' DICcf_1 <- DICcf(carbonate = 930.5, protons = 3.04e-09, K1 = 1.47e-06, K2 = 1.16e-09)
+#' 
+#' # If no intermediate variables are provided
+#' DICcf_2 <- DICcf(TCel = 25, Sal = 35, d11B = 24.43, BCa = 664.8)
 #' @export
-DICcf <- function(carbonate, protons, K1, K2){
-  DICcf <- carbonate * (1 + (protons/K2) + (protons/(K1*K2)))
+DICcf <- function(TCel = NULL, Sal = NULL, d11B = NULL, BCa = NULL,
+                  carbonate = NULL, protons = NULL, K1 = NULL, K2 = NULL,
+                  d11Bsw = 39.5, alpha_klochko = 1.0272) {
+  
+  if (is.null(carbonate)) {
+    if (is.null(TCel) || is.null(Sal) || is.null(d11B) || is.null(BCa)) {
+      stop("Provide either 'carbonate' or 'TCel', 'Sal', 'd11B', and 'BCa'.")
+    }
+    carbonate <- carbonate_cf(TCel = TCel, Sal = Sal, d11B = d11B, BCa = BCa,
+                              d11Bsw = d11Bsw, alpha_klochko = alpha_klochko)
+  }
+  
+  if (is.null(protons)) {
+    if (is.null(TCel) || is.null(Sal) || is.null(d11B)) {
+      stop("Provide either 'protons' or 'TCel', 'Sal', and 'd11B'.")
+    }
+    protons <- protons_cf(TCel = TCel, Sal = Sal, d11B = d11B, 
+                          d11Bsw = d11Bsw, alpha_klochko = alpha_klochko)
+  }
+  
+  if (is.null(K1)) {
+    if (is.null(TCel) || is.null(Sal)) {
+      stop("Provide either 'K1' or both 'TCel' and 'Sal'.")
+    }
+    K1 <- K1_sw(TCel = TCel, Sal = Sal)
+  }
+  
+  if (is.null(K2)) {
+    if (is.null(TCel) || is.null(Sal)) {
+      stop("Provide either 'K2' or both 'TCel' and 'Sal'.")
+    }
+    K2 <- K2_sw(TCel = TCel, Sal = Sal)
+  }
+  
+  DICcf <- carbonate * (1 + (protons / K2) + (protons / (K1 * K2)))
   return(DICcf)
 }
 
 #' Aragonite saturation state of the calcifying fluid
 #'
 #' Calculates the aragonite saturation state of the calcifying fluid using the formula from D'Olivo and McCUlloch 2017.
-#' @param carbonate The concentration of carbonate ions in umol/kg. You can use the function carbonate() to calculate it. 
-#' @param ca_sw The concentration of Ca ions in mol/kg. Default is Ca_sw = 0.0112 (value for the Mediterranean Sea, based on McCulloch et al. 2012).
-#' @param Ksp The solubility constant of aragonite in mol/kg. You can use the function Ksp() to calculate it. 
-#' @return The aragonite saturation state of the calcifying fluid.
+#' @param TCel The temperature in degrees Celsius (used if carbonate or Ksp are not provided).
+#' @param Sal The salinity in PSU (used if carbonate or Ksp are not provided).
+#' @param d11B The d11B of the coral in permil (used if carbonate is not provided).
+#' @param BCa The B/Ca ratio in the coral skeleton in mmol/mol (used if carbonate is not provided).
+#' @param carbonate Optional concentration of carbonate ions in umol/kg. If NULL, calculated internally via \code{carbonate_cf()}.
+#' @param Ksp Optional solubility constant of aragonite in mol/kg. If NULL, calculated internally via \code{Ksp_arag()}.
+#' @param ca_sw The concentration of Ca ions in mol/kg. Default is ca_sw = 0.0112 (value for the Mediterranean Sea, based on McCulloch et al. 2012).
+#' @param d11Bsw The d11B of seawater in permil. Default is d11Bsw = 39.5 (Foster 2008); else d11Bsw = 39.61 (D'Olivo and McCulloch 2017).
+#' @param alpha_klochko The alpha value reported by Klochko: alpha = 1.0272 (Klochko et al. 2006).
+#' @return A numeric vector of aragonite saturation state values in the calcifying fluid.
 #' @examples
-#' omega_cf <- arg_sat_cf(930.5, 0.0112, 7.25e-07)
+#' # Using pre-calculated intermediates
+#' omega_cf_1 <- arg_sat_cf(carbonate = 930.5, Ksp = 7.25e-07, ca_sw = 0.0112)
+#' 
+#' # Using raw inputs (ideal for dplyr::mutate)
+#' omega_cf_2 <- arg_sat_cf(TCel = 25, Sal = 35, d11B = 24.43, BCa = 664.8)
 #' @export
-arg_sat_cf <- function(carbonate, Ksp, ca_sw = 0.0112){
-  arg_sat_cf <- ((carbonate/(10^6))* ca_sw)/Ksp
+arg_sat_cf <- function(TCel = NULL, Sal = NULL, d11B = NULL, BCa = NULL,
+                       carbonate = NULL, Ksp = NULL, ca_sw = 0.0112,
+                       d11Bsw = 39.5, alpha_klochko = 1.0272) {
+  
+  if (is.null(carbonate)) {
+    if (is.null(TCel) || is.null(Sal) || is.null(d11B) || is.null(BCa)) {
+      stop("Provide either 'carbonate' or 'TCel', 'Sal', 'd11B', and 'BCa'.")
+    }
+    carbonate <- carbonate_cf(TCel = TCel, Sal = Sal, d11B = d11B, BCa = BCa,
+                              d11Bsw = d11Bsw, alpha_klochko = alpha_klochko)
+  }
+  
+  if (is.null(Ksp)) {
+    if (is.null(TCel) || is.null(Sal)) {
+      stop("Provide either 'Ksp' or both 'TCel' and 'Sal'.")
+    }
+    Ksp <- Ksp_arag(TCel = TCel, Sal = Sal)
+  }
+  
+  arg_sat_cf <- ((carbonate / (10^6)) * ca_sw) / Ksp
   return(arg_sat_cf)
 }
 
-#' Master function that calculated all parameters of Coral Calcifying Fluid and Seawater Chemistry
+#' Master function that calculates all parameters of Coral Calcifying Fluid and Seawater Chemistry
 #' 
-#' Calculates the complete set of CF carbonate chemistry and seawater pH reconstruction from parameters from raw experimental and environmental data in a single step.
+#' Calculates the complete set of CF carbonate chemistry and seawater pH reconstruction from raw experimental and environmental data in a single step.
 #' 
 #' @param TCel Temperature in degrees Celsius.
-#' @param Sal Salinity in UPS.
+#' @param Sal Salinity in PSU.
 #' @param d11B The d11B of the coral skeleton (in permil).
 #' @param BCa The B/Ca ratio of the coral skeleton (in mmol/mol).
 #' @param d11Bsw Seawater d11B (in permil). Default is 39.5 (Foster 2008). Alternative is 39.61 (D'Olivo and McCulloch 2017).
 #' @param alpha_klochko Isotopic fractionation factor alpha. Default is 1.0272 (Klochko et al. 2006).
 #' @param species Coral species for pH reconstruction. Defaults to "Cladocora caespitosa".
 #' @param ca_sw Concentration of Ca ions in seawater (mol/kg). Default is 0.0112 (McCulloch et al. 2012).
+#' @param include_inputs Logical. If TRUE (default), includes the input columns (\code{TCel}, \code{Sal}, \code{d11B}, \code{BCa}) in the returned data frame. Set to FALSE when unpacking inside \code{dplyr::mutate()}.
 #' 
-#' @return A \code{data.frame} (or vector if single inputs are provided) containing all calculated 
-#'   constants, pH values, ion concentrations, and saturation states.
+#' @return A \code{data.frame} containing all calculated constants, pH values, ion concentrations, and saturation states.
 #' @examples
 #' # Calculate for single values
-#' coralCF(TCel = 25, Sal = 35, d11B = 24.43, BCa = 664.8)
+#' res_single <- coralCF(TCel = 25, Sal = 35, d11B = 24.43, BCa = 664.8)
 #' 
 #' # Vectorized calculation for multiple samples
 #' df_results <- coralCF(
@@ -289,7 +482,8 @@ coralCF <- function(TCel,
                                 "Acropora nobilis", 
                                 "Acropora sp.", 
                                 "Stylophora pistillata"), 
-                    ca_sw = 0.0112) {
+                    ca_sw = 0.0112,
+                    include_inputs = TRUE) {
   # Validate species selection
   species <- match.arg(species)
   
@@ -305,21 +499,17 @@ coralCF <- function(TCel,
   pH_cf <- pHcf(Kb = Kb, d11B = d11B, d11Bsw = d11Bsw, alpha_klochko = alpha_klochko)
   pH_sw <- pHsw_coral(pHcf = pH_cf, species = species)
   
-  # 3. Ions & Speciation
-  H_cf       <- protons_cf(pH_cf)
-  Kd         <- Kd_BCa(H_cf)
+  # 3. Ions & Speciation (using explicit named arguments)
+  H_cf       <- protons_cf(pHcf = pH_cf)
+  Kd         <- Kd_BCa(protons = H_cf)
   BOH3       <- borate_cf(Btot = B_tot, protons = H_cf, Kb = Kb)
   CO3        <- carbonate_cf(Kd = Kd, borate = BOH3, BCa = BCa)
   DIC_cf     <- DICcf(carbonate = CO3, protons = H_cf, K1 = K1, K2 = K2)
   Omega_arag <- arg_sat_cf(carbonate = CO3, Ksp = Ksp, ca_sw = ca_sw)
   
   # Return structured data frame
-  results <- data.frame(
-    TCel         = TCel,
-    Sal          = Sal,
+  calc_df <- data.frame(
     TKelv        = TKelv,
-    d11B         = d11B,
-    BCa          = BCa,
     Kb           = Kb,
     Ksp          = Ksp,
     Btot         = B_tot,
@@ -335,5 +525,15 @@ coralCF <- function(TCel,
     arg_sat_cf   = Omega_arag
   )
   
-  return(results)
+  if (include_inputs) {
+    inputs_df <- data.frame(
+      TCel = TCel,
+      Sal  = Sal,
+      d11B = d11B,
+      BCa  = BCa
+    )
+    return(cbind(inputs_df, calc_df))
+  }
+  
+  return(calc_df)
 }
