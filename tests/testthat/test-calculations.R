@@ -14,7 +14,7 @@ test_that("pHsw_coral matches expected species calibration values", {
   # Delta_pH = 4.7974 - 0.521 * pHsw
   # pHcf - pHsw = 4.7974 - 0.521 * pHsw => pHcf - 4.7974 = 0.479 * pHsw
   # For pHcf = 8.7, pHsw should equal ~8.14739
-  expect_equal(pHsw_coral(8.7, species = "Cladocora caespitosa"), 8.14739, tolerance = 1e-4)
+  expect_equal(pHsw_coral(pHcf = 8.7, species = "Cladocora caespitosa"), 8.14739, tolerance = 1e-4)
 })
 
 test_that("coralCF returns a complete data.frame with expected structure and values", {
