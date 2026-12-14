@@ -94,6 +94,13 @@ coral_full <- coral_data %>%
   )
 ```
 
+## Citation
+If you use **CoralCarb** in your research, please cite it as follows:
+
+```r
+citation("CoralCarb")
+```
+
 ## Comments and support
 Feel free to provide feedback!
 

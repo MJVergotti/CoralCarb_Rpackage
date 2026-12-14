@@ -209,7 +209,7 @@ pHsw_coral <- function(TCel = NULL, Sal = NULL, d11B = NULL, pHcf = NULL,
 #' 
 #' # If no pHcf is provided
 #' H_2 <- protons_cf(TCel = 25, Sal = 35, d11B = 24.43)
-#' #' @export
+#' @export
 protons_cf <- function(TCel = NULL, Sal = NULL, d11B = NULL, pHcf = NULL,
                        d11Bsw = 39.5, alpha_klochko = 1.0272) {
   if (is.null(pHcf)) {
