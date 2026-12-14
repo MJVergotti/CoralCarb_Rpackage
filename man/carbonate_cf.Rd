@@ -4,21 +4,44 @@
 \alias{carbonate_cf}
 \title{Carbonate ion concentration in the calcifying fluid}
 \usage{
-carbonate_cf(Kd, borate, BCa)
+carbonate_cf(
+  TCel = NULL,
+  Sal = NULL,
+  d11B = NULL,
+  BCa,
+  Kd = NULL,
+  borate = NULL,
+  d11Bsw = 39.5,
+  alpha_klochko = 1.0272
+)
 }
 \arguments{
-\item{Kd}{The partition coefficient of B/Ca. You can calculate it with the function carbonate().}
+\item{TCel}{The temperature in degrees Celsius (used if Kd or borate are not provided).}
 
-\item{borate}{The borate ion concentration. You can calculate it with the function borate().}
+\item{Sal}{The salinity in PSU (used if Kd or borate are not provided).}
+
+\item{d11B}{The d11B of the coral in permil (used if Kd or borate are not provided).}
 
 \item{BCa}{The B/Ca availability in the coral skeleton in mmol/mol.}
+
+\item{Kd}{Optional partition coefficient of B/Ca. If NULL, calculated internally via \code{Kd_BCa()}.}
+
+\item{borate}{Optional borate ion concentration in umol/kg. If NULL, calculated internally via \code{borate_cf()}.}
+
+\item{d11Bsw}{The d11B of seawater in permil. Default is d11Bsw = 39.5 (Foster 2008); else d11Bsw = 39.61 (D'Olivo and McCulloch 2017).}
+
+\item{alpha_klochko}{The alpha value reported by Klochko: alpha = 1.0272 (Klochko et al. 2006).}
 }
 \value{
-The carbonate ion concentration.
+A numeric vector of carbonate ion concentrations in umol/kg.
 }
 \description{
 Calculates the concentration of carbonate ions in the calcifying fluid in umol/kg (based on McCulloch et al. 2017).
 }
 \examples{
-CO32_cf <- carbonate_cf(2.97, 208.3, 664.8)
+# Using pre-calculated variables
+CO32_cf_1 <- carbonate_cf(BCa = 664.8, Kd = 2.97, borate = 208.3)
+
+# If no intermediate variables are provided
+CO32_cf_2 <- carbonate_cf(TCel = 25, Sal = 35, d11B = 24.43, BCa = 664.8)
 }

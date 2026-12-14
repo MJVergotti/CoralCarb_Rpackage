@@ -4,10 +4,27 @@
 \alias{protons_cf}
 \title{Hydrogen ions concentrations in the calcifying fluid}
 \usage{
-protons_cf(pHcf)
+protons_cf(
+  TCel = NULL,
+  Sal = NULL,
+  d11B = NULL,
+  pHcf = NULL,
+  d11Bsw = 39.5,
+  alpha_klochko = 1.0272
+)
 }
 \arguments{
-\item{pHcf}{The pHcf. You can use the function pHcf() to calculate it.}
+\item{TCel}{The temperature in degree Celsius (used if pHcf is not provided)}
+
+\item{Sal}{The salinity in PSU (used if pHcf is not provided).}
+
+\item{d11B}{The d11B of the coral in permil (used if pHcf is not provided).}
+
+\item{pHcf}{Optional pH of the calcifying fluid. You can use the function pHcf() to calculate it. If NULL, calculated internally via \code{pHcf()}.}
+
+\item{d11Bsw}{The d11B of seawater in permil. Default is d11Bsw = 39.5 (Foster 2008); else d11Bsw = 39.61 (D'Olivo and McCulloch 2017).}
+
+\item{alpha_klochko}{The alpha value reported by Klochko: alpha = 1.0272 (Klochko et al. 2006).}
 }
 \value{
 The Hydrogen ions concentration.
@@ -16,5 +33,9 @@ The Hydrogen ions concentration.
 Calculates the concentration of hydrogen ions in calcifying fluid in mol/kg.
 }
 \examples{
-H_1 <- protons_cf(8.51)
+# If pHcf is provided
+H_1 <- protons_cf(pHcf = 8.51)
+
+# If no pHcf is provided
+H_2 <- protons_cf(TCel = 25, Sal = 35, d11B = 24.43)
 }

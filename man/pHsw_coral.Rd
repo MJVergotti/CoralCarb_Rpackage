@@ -5,13 +5,24 @@
 \title{Seawater pH reconstruction}
 \usage{
 pHsw_coral(
-  pHcf,
+  TCel = NULL,
+  Sal = NULL,
+  d11B = NULL,
+  pHcf = NULL,
   species = c("Cladocora caespitosa", "Porites sp.", "Porites cylindrica",
-    "Acropora nobilis", "Acropora sp.", "Stylophora pistillata")
+    "Acropora nobilis", "Acropora sp.", "Stylophora pistillata"),
+  d11Bsw = 39.5,
+  alpha_klochko = 1.0272
 )
 }
 \arguments{
-\item{pHcf}{The pH of the calcifying fluid. You can use the function pHcf() to calculate it.}
+\item{TCel}{The temperature in degree Celsius (used if pHcf is not provided)}
+
+\item{Sal}{The salinity in PSU (used if pHcf is not provided).}
+
+\item{d11B}{The d11B of the coral in permil (used if pHcf is not provided).}
+
+\item{pHcf}{Optional pH of the calcifying fluid. You can use the function pHcf() to calculate it. If NULL, calculated internally via \code{pHcf()}.}
 
 \item{species}{Choose a coral species from the list: 
 "Porites cylindrica" (Hönisch et al. 2004), 
@@ -20,14 +31,22 @@ pHsw_coral(
 "Porites sp." (Krief et al. 2010),
 "Stylophora pistillata" (Krief et al. 2010),
 "Cladocora caespitosa" (Trotter et al. 2011) (Default).}
+
+\item{d11Bsw}{The d11B of seawater in permil. Default is d11Bsw = 39.5 (Foster 2008); else d11Bsw = 39.61 (D'Olivo and McCulloch 2017).}
+
+\item{alpha_klochko}{The alpha value reported by Klochko: alpha = 1.0272 (Klochko et al. 2006).}
 }
 \value{
-The pHsw.
+A numeric vector of reconstructed pHsw values.
 }
 \description{
 Calculates the reconstructed pH of seawater using species-specific equations.
 }
 \examples{
-pHsw_Cladocora <- pHsw_coral(8.51, species = "Cladocora caespitosa")
-pHsw_default <- pHsw_coral(8.51)
+# If pHcf is provided
+pHsw_Cladocora_1 <- pHsw_coral(pHcf = 8.51, species = "Cladocora caespitosa")
+pHsw_default_1 <- pHsw_coral(pHcf = 8.51)
+# If not pHcf is provided
+pHsw_Cladocora_2 <- pHsw_coral(TCel = 25, Sal = 35, d11B = 24.43, species = "Cladocora caespitosa")
+pHsw_default_2 <- pHsw_coral(TCel = 25, Sal = 35, d11B = 24.43)
 }

@@ -4,21 +4,44 @@
 \alias{borate_cf}
 \title{Borate ion concentration in the calcifying fluid}
 \usage{
-borate_cf(Btot, protons, Kb)
+borate_cf(
+  TCel = NULL,
+  Sal = NULL,
+  d11B = NULL,
+  Btot = NULL,
+  protons = NULL,
+  Kb = NULL,
+  d11Bsw = 39.5,
+  alpha_klochko = 1.0272
+)
 }
 \arguments{
-\item{Btot}{The total boron concentration. You can use the function Btot() to calculate it.}
+\item{TCel}{The temperature in degrees Celsius (used if intermediate constants are not provided).}
 
-\item{protons}{The concentration of hydrogen ions. You can use the function protons() to calculate it.}
+\item{Sal}{The salinity in PSU (used if intermediate constants are not provided).}
 
-\item{Kb}{The constant of base dissociation. You can use the function Kb() to calculate it.}
+\item{d11B}{The d11B of the coral in permil (used if protons is not provided).}
+
+\item{Btot}{Optional total boron concentration in mmol/kg. If NULL, calculated internally via \code{Btot()}.}
+
+\item{protons}{Optional concentration of hydrogen ions in mol/kg. If NULL, calculated internally via \code{protons_cf()}.}
+
+\item{Kb}{Optional constant of base dissociation. If NULL, calculated internally via \code{Kb_sw()}.}
+
+\item{d11Bsw}{The d11B of seawater in permil. Default is d11Bsw = 39.5 (Foster 2008); else d11Bsw = 39.61 (D'Olivo and McCulloch 2017).}
+
+\item{alpha_klochko}{The alpha value reported by Klochko: alpha = 1.0272 (Klochko et al. 2006).}
 }
 \value{
-The concentration of borate ions.
+A numeric vector of borate ion concentrations in umol/kg.
 }
 \description{
 Calculates the borate ion concentration in the calcifying fluid in umol/kg based on D'Olivo and McCulloch, 2017, Holcomb et al. 2014.
 }
 \examples{
-BOH3_cf <- borate_cf(0.45, 3.04e-09, 2.58e-09)
+# If intermediate constants provided
+BOH3_cf_1 <- borate_cf(Btot = 0.45, protons = 3.04e-09, Kb = 2.58e-09)
+
+# If no intermediate constants provided
+BOH3_cf_2 <- borate_cf(TCel = 25, Sal = 35, d11B = 24.43)
 }

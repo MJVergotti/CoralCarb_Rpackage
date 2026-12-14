@@ -4,21 +4,47 @@
 \alias{arg_sat_cf}
 \title{Aragonite saturation state of the calcifying fluid}
 \usage{
-arg_sat_cf(carbonate, Ksp, ca_sw = 0.0112)
+arg_sat_cf(
+  TCel = NULL,
+  Sal = NULL,
+  d11B = NULL,
+  BCa = NULL,
+  carbonate = NULL,
+  Ksp = NULL,
+  ca_sw = 0.0112,
+  d11Bsw = 39.5,
+  alpha_klochko = 1.0272
+)
 }
 \arguments{
-\item{carbonate}{The concentration of carbonate ions in umol/kg. You can use the function carbonate() to calculate it.}
+\item{TCel}{The temperature in degrees Celsius (used if carbonate or Ksp are not provided).}
 
-\item{Ksp}{The solubility constant of aragonite in mol/kg. You can use the function Ksp() to calculate it.}
+\item{Sal}{The salinity in PSU (used if carbonate or Ksp are not provided).}
 
-\item{ca_sw}{The concentration of Ca ions in mol/kg. Default is Ca_sw = 0.0112 (value for the Mediterranean Sea, based on McCulloch et al. 2012).}
+\item{d11B}{The d11B of the coral in permil (used if carbonate is not provided).}
+
+\item{BCa}{The B/Ca ratio in the coral skeleton in mmol/mol (used if carbonate is not provided).}
+
+\item{carbonate}{Optional concentration of carbonate ions in umol/kg. If NULL, calculated internally via \code{carbonate_cf()}.}
+
+\item{Ksp}{Optional solubility constant of aragonite in mol/kg. If NULL, calculated internally via \code{Ksp_arag()}.}
+
+\item{ca_sw}{The concentration of Ca ions in mol/kg. Default is ca_sw = 0.0112 (value for the Mediterranean Sea, based on McCulloch et al. 2012).}
+
+\item{d11Bsw}{The d11B of seawater in permil. Default is d11Bsw = 39.5 (Foster 2008); else d11Bsw = 39.61 (D'Olivo and McCulloch 2017).}
+
+\item{alpha_klochko}{The alpha value reported by Klochko: alpha = 1.0272 (Klochko et al. 2006).}
 }
 \value{
-The aragonite saturation state of the calcifying fluid.
+A numeric vector of aragonite saturation state values in the calcifying fluid.
 }
 \description{
 Calculates the aragonite saturation state of the calcifying fluid using the formula from D'Olivo and McCUlloch 2017.
 }
 \examples{
-omega_cf <- arg_sat_cf(930.5, 0.0112, 7.25e-07)
+# Using pre-calculated intermediates
+omega_cf_1 <- arg_sat_cf(carbonate = 930.5, Ksp = 7.25e-07, ca_sw = 0.0112)
+
+# Using raw inputs (ideal for dplyr::mutate)
+omega_cf_2 <- arg_sat_cf(TCel = 25, Sal = 35, d11B = 24.43, BCa = 664.8)
 }

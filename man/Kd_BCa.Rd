@@ -4,10 +4,27 @@
 \alias{Kd_BCa}
 \title{Partition coefficient of B/Ca}
 \usage{
-Kd_BCa(protons)
+Kd_BCa(
+  TCel = NULL,
+  Sal = NULL,
+  d11B = NULL,
+  protons = NULL,
+  d11Bsw = 39.5,
+  alpha_klochko = 1.0272
+)
 }
 \arguments{
-\item{protons}{The concentration of hydrogen ions. Calculate with the function protons().}
+\item{TCel}{The temperature in degree Celsius (used if protons is not provided)}
+
+\item{Sal}{The salinity in PSU (used if protons is not provided).}
+
+\item{d11B}{The d11B of the coral in permil (used if protons is not provided).}
+
+\item{protons}{Optional concentration of hydrogen ions. If NULL, calculated internally via \code{protons_cf()}.}
+
+\item{d11Bsw}{The d11B of seawater in permil. Default is d11Bsw = 39.5 (Foster 2008); else d11Bsw = 39.61 (D'Olivo and McCulloch 2017).}
+
+\item{alpha_klochko}{The alpha value reported by Klochko: alpha = 1.0272 (Klochko et al. 2006).}
 }
 \value{
 The partition coefficient of B/Ca.
@@ -16,5 +33,8 @@ The partition coefficient of B/Ca.
 Calculates the partition coefficient of B/Ca in mol/kg (McCulloch et al. 2017).
 }
 \examples{
-Kd_1 <- Kd_BCa(3.04e-09)
+# If protons is provided
+Kd_1 <- Kd_BCa(protons = 3.04e-09)
+# If no protons provided
+Kd_2 <- Kd_BCa(TCel = 25, Sal = 35, d11B = 24.43)
 }

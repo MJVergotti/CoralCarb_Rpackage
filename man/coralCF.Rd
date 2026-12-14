@@ -2,7 +2,7 @@
 % Please edit documentation in R/carb_parameters.R
 \name{coralCF}
 \alias{coralCF}
-\title{Master function that calculated all parameters of Coral Calcifying Fluid and Seawater Chemistry}
+\title{Master function that calculates all parameters of Coral Calcifying Fluid and Seawater Chemistry}
 \usage{
 coralCF(
   TCel,
@@ -13,13 +13,14 @@ coralCF(
   alpha_klochko = 1.0272,
   species = c("Cladocora caespitosa", "Porites sp.", "Porites cylindrica",
     "Acropora nobilis", "Acropora sp.", "Stylophora pistillata"),
-  ca_sw = 0.0112
+  ca_sw = 0.0112,
+  include_inputs = TRUE
 )
 }
 \arguments{
 \item{TCel}{Temperature in degrees Celsius.}
 
-\item{Sal}{Salinity in UPS.}
+\item{Sal}{Salinity in PSU.}
 
 \item{d11B}{The d11B of the coral skeleton (in permil).}
 
@@ -32,17 +33,18 @@ coralCF(
 \item{species}{Coral species for pH reconstruction. Defaults to "Cladocora caespitosa".}
 
 \item{ca_sw}{Concentration of Ca ions in seawater (mol/kg). Default is 0.0112 (McCulloch et al. 2012).}
+
+\item{include_inputs}{Logical. If TRUE (default), includes the input columns (\code{TCel}, \code{Sal}, \code{d11B}, \code{BCa}) in the returned data frame. Set to FALSE when unpacking inside \code{dplyr::mutate()}.}
 }
 \value{
-A \code{data.frame} (or vector if single inputs are provided) containing all calculated 
-  constants, pH values, ion concentrations, and saturation states.
+A \code{data.frame} containing all calculated constants, pH values, ion concentrations, and saturation states.
 }
 \description{
-Calculates the complete set of CF carbonate chemistry and seawater pH reconstruction from parameters from raw experimental and environmental data in a single step.
+Calculates the complete set of CF carbonate chemistry and seawater pH reconstruction from raw experimental and environmental data in a single step.
 }
 \examples{
 # Calculate for single values
-coralCF(TCel = 25, Sal = 35, d11B = 24.43, BCa = 664.8)
+res_single <- coralCF(TCel = 25, Sal = 35, d11B = 24.43, BCa = 664.8)
 
 # Vectorized calculation for multiple samples
 df_results <- coralCF(

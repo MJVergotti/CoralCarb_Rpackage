@@ -4,23 +4,50 @@
 \alias{DICcf}
 \title{Dissolved inorganic carbon of the calcifying fluid}
 \usage{
-DICcf(carbonate, protons, K1, K2)
+DICcf(
+  TCel = NULL,
+  Sal = NULL,
+  d11B = NULL,
+  BCa = NULL,
+  carbonate = NULL,
+  protons = NULL,
+  K1 = NULL,
+  K2 = NULL,
+  d11Bsw = 39.5,
+  alpha_klochko = 1.0272
+)
 }
 \arguments{
-\item{carbonate}{The concentration of carbonate ions in umol/kg. You can use the function carbonate() to calculate it.}
+\item{TCel}{The temperature in degrees Celsius (used if intermediate constants are not provided).}
 
-\item{protons}{The concentration of hydrogen ions in mol/kg. You can use the function protons() to calculate it.}
+\item{Sal}{The salinity in PSU (used if intermediate constants are not provided).}
 
-\item{K1}{The first equilibrium constant of dissociation of carbonic acid in seawater. You can use the function K1() to calculate it.}
+\item{d11B}{The d11B of the coral in permil (used if intermediate constants are not provided).}
 
-\item{K2}{The second equilibrium constant of dissociation of carbonic acid in seawater. You can use the function K2() to calculate it.}
+\item{BCa}{The B/Ca ratio in the coral skeleton in mmol/mol (used if carbonate is not provided).}
+
+\item{carbonate}{Optional concentration of carbonate ions in umol/kg. If NULL, calculated internally via \code{carbonate_cf()}.}
+
+\item{protons}{Optional concentration of hydrogen ions in mol/kg. If NULL, calculated internally via \code{protons_cf()}.}
+
+\item{K1}{Optional first equilibrium constant of dissociation of carbonic acid in seawater. If NULL, calculated internally via \code{K1_sw()}.}
+
+\item{K2}{Optional second equilibrium constant of dissociation of carbonic acid in seawater. If NULL, calculated internally via \code{K2_sw()}.}
+
+\item{d11Bsw}{The d11B of seawater in permil. Default is d11Bsw = 39.5 (Foster 2008); else d11Bsw = 39.61 (D'Olivo and McCulloch 2017).}
+
+\item{alpha_klochko}{The alpha value reported by Klochko: alpha = 1.0272 (Klochko et al. 2006).}
 }
 \value{
-The DICcf
+A numeric vector of DICcf values.
 }
 \description{
 Calculates the DIC of the calcifying fluid based on D'Olivo and McCulloch 2017.
 }
 \examples{
-DICcf_1 <- DICcf(930.5, 3.04e-09, 1.47e-06, 1.16e-09)
+# Using pre-calculated variables
+DICcf_1 <- DICcf(carbonate = 930.5, protons = 3.04e-09, K1 = 1.47e-06, K2 = 1.16e-09)
+
+# If no intermediate variables are provided
+DICcf_2 <- DICcf(TCel = 25, Sal = 35, d11B = 24.43, BCa = 664.8)
 }

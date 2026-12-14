@@ -3,3 +3,7 @@
 .RData
 .Ruserdata
 inst/doc
+CoralCarb.Rcheck/
+CoralCarb*.tar.gz
+CoralCarb*.tgz
+CoralCarb.Rcheck/

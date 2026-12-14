@@ -2,3 +2,6 @@
 ^\.Rproj\.user$
 ^LICENSE\.md$
 ^\.github$
+^CoralCarb\.Rcheck$
+^CoralCarb.*\.tar\.gz$
+^CoralCarb.*\.tgz$
